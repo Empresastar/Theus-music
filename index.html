@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>theus_music</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --spotify-green: #1ed760;
+            --spotify-black: #000000;
+            --spotify-dark-gray: #121212;
+            --spotify-medium-gray: #1a1a1a;
+            --spotify-light-gray: #282828;
+            --spotify-text-gray: #b3b3b3;
+            --spotify-white: #ffffff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background-color: var(--spotify-black);
+            color: var(--spotify-white);
+            overflow-x: hidden;
+        }
+
+        /* === TELA INICIAL === */
+        #home-screen { padding: 24px; max-width: 1200px; margin: 0 auto; padding-bottom: 110px; }
+        .titulo-explorar { font-size: 2rem; font-weight: 700; margin-bottom: 24px; }
+        
+        .search-box {
+            background: var(--spotify-white); border-radius: 500px;
+            display: flex; align-items: center; padding: 10px 15px; margin-bottom: 30px;
+            max-width: 400px;
+        }
+        .search-box input { border: none; padding-left: 10px; flex: 1; outline: none; color: #000; }
+
+        .grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); 
+            gap: 20px; 
+        }
+        @media (max-width: 600px) { .grid { grid-template-columns: repeat(2, 1fr); gap: 12px; } }
+
+        .card { background: var(--spotify-medium-gray); padding: 12px; border-radius: 8px; cursor: pointer; transition: 0.3s; }
+        .card:hover { background: var(--spotify-light-gray); }
+        .card img { width: 100%; aspect-ratio: 1/1; border-radius: 4px; margin-bottom: 10px; object-fit: cover; }
+        .card h3 { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* === MINI PLAYER (RODAPÉ) === */
+        #mini-player {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 90px;
+            background: #000; border-top: 1px solid #282828;
+            display: none; align-items: center; justify-content: space-between;
+            padding: 0 15px; z-index: 500;
+        }
+
+        .mini-left { display: flex; align-items: center; gap: 10px; width: 30%; min-width: 120px; }
+        .mini-left img { width: 48px; height: 48px; border-radius: 4px; object-fit: cover; }
+        
+        .mini-center { display: flex; flex-direction: column; align-items: center; width: 40%; gap: 8px; }
+        
+        .controls-row { display: flex; align-items: center; gap: 20px; }
+
+        .play-btn-circle {
+            background: white; border: none; width: 35px; height: 35px;
+            border-radius: 50%; position: relative; cursor: pointer;
+        }
+        .play-btn-circle svg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 16px; height: 16px; fill: black; }
+
+        .loop-btn { background: transparent; border: none; cursor: pointer; transition: 0.2s; }
+        .loop-btn svg { fill: #b3b3b3; width: 20px; height: 20px; }
+        .loop-btn.active svg { fill: var(--spotify-green); }
+
+        .mini-progress-bar { width: 100%; height: 4px; background: #4f4f4f; border-radius: 2px; }
+        #mini-progress-fill { height: 100%; background: #fff; width: 0%; border-radius: 2px; }
+
+        /* === TELA CHEIA === */
+        #player-screen {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+            background: linear-gradient(to bottom, #444, #121212);
+            padding: 20px; z-index: 600;
+        }
+        .player-content { max-width: 400px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; }
+        #player-img { width: 100%; aspect-ratio: 1/1; border-radius: 8px; margin-bottom: 30px; box-shadow: 0 10px 50px rgba(0,0,0,0.5); }
+        
+        .full-controls { display: flex; align-items: center; gap: 30px; margin-top: 30px; }
+        .full-play-circle { background: white; width: 65px; height: 65px; border-radius: 50%; border: none; position: relative; }
+        .full-play-circle svg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 28px; height: 28px; fill: black; }
+
+        .btn-voltar { position: absolute; top: 20px; left: 20px; background: rgba(0,0,0,0.3); border: none; border-radius: 50%; width: 40px; height: 40px; color: white; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div id="home-screen">
+        <h1 class="titulo-explorar">Explorar</h1>
+        <div class="search-box">
+            <input type="text" id="term" placeholder="Buscar música..." onkeypress="if(event.key === 'Enter') buscar()">
+        </div>
+        <div id="results" class="grid"></div>
+    </div>
+
+    <div id="mini-player">
+        <div class="mini-left" onclick="abrirPlayerNovamente()">
+            <img id="mini-img" src="">
+            <div class="mini-text">
+                <h4 id="mini-title">Música</h4>
+            </div>
+        </div>
+        <div class="mini-center">
+            <div class="controls-row">
+                <button class="loop-btn" id="loop-mini" onclick="toggleLoop()">
+                    <svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+                </button>
+                <button class="play-btn-circle" onclick="togglePlay()">
+                    <svg id="m-play" viewBox="0 0 24 24"><path d="M7.05 3.606l13.49 7.788a.7.7 0 0 1 0 1.212L7.05 20.394A.7.7 0 0 1 6 19.788V4.212a.7.7 0 0 1 1.05-.606z"/></svg>
+                    <svg id="m-pause" style="display:none;" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                </button>
+            </div>
+            <div class="mini-progress-bar"><div id="mini-progress-fill"></div></div>
+        </div>
+        <div style="width:30%"></div>
+    </div>
+
+    <div id="player-screen">
+        <button class="btn-voltar" onclick="fecharPlayer()">✕</button>
+        <div class="player-content">
+            <img id="player-img" src="">
+            <h2 id="p-title">Título</h2>
+            <p id="p-artist" style="color: #b3b3b3;">Artista</p>
+            
+            <div class="full-controls">
+                <button class="loop-btn" id="loop-full" onclick="toggleLoop()">
+                    <svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+                </button>
+                <button class="full-play-circle" onclick="togglePlay()">
+                    <svg id="f-play" viewBox="0 0 24 24"><path d="M7.05 3.606l13.49 7.788a.7.7 0 0 1 0 1.212L7.05 20.394A.7.7 0 0 1 6 19.788V4.212a.7.7 0 0 1 1.05-.606z"/></svg>
+                    <svg id="f-pause" style="display:none;" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                </button>
+            </div>
+        </div>
+        <audio id="main-audio"></audio>
+    </div>
+
+    <script>
+        let playlist = [];
+        let currentIndex = 0;
+        let isLooping = false;
+        const audio = document.getElementById('main-audio');
+
+        async function buscar() {
+            const term = document.getElementById('term').value;
+            const resDiv = document.getElementById('results');
+            resDiv.innerHTML = "<p>Buscando...</p>";
+            const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=20`);
+            const data = await res.json();
+            playlist = data.results;
+            resDiv.innerHTML = "";
+            playlist.forEach((track, index) => {
+                const img = track.artworkUrl100.replace('100x100', '600x600');
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.onclick = () => tocarMusica(index);
+                card.innerHTML = `<img src="${img}"><h3>${track.trackName}</h3><p>${track.artistName}</p>`;
+                resDiv.appendChild(card);
+            });
+        }
+
+        function tocarMusica(index) {
+            currentIndex = index;
+            const track = playlist[currentIndex];
+            const capa = track.artworkUrl100.replace('100x100', '600x600');
+            
+            document.getElementById('p-title').innerText = track.trackName;
+            document.getElementById('p-artist').innerText = track.artistName;
+            document.getElementById('player-img').src = capa;
+            document.getElementById('mini-title').innerText = track.trackName;
+            document.getElementById('mini-img').src = capa;
+            
+            audio.src = track.previewUrl;
+            audio.play();
+            updateUI(true);
+            
+            document.getElementById('home-screen').style.display = 'none';
+            document.getElementById('player-screen').style.display = 'block';
+        }
+
+        function togglePlay() {
+            if (audio.paused) { audio.play(); updateUI(true); }
+            else { audio.pause(); updateUI(false); }
+        }
+
+        function updateUI(playing) {
+            const ids = ['m-play', 'f-play', 'm-pause', 'f-pause'];
+            ids.forEach(id => {
+                if(id.includes('play')) document.getElementById(id).style.display = playing ? 'none' : 'block';
+                else document.getElementById(id).style.display = playing ? 'block' : 'none';
+            });
+        }
+
+        function toggleLoop() {
+            isLooping = !isLooping;
+            document.getElementById('loop-mini').classList.toggle('active', isLooping);
+            document.getElementById('loop-full').classList.toggle('active', isLooping);
+        }
+
+        audio.onended = () => {
+            if (isLooping) {
+                audio.play();
+            } else {
+                currentIndex = (currentIndex + 1) % playlist.length;
+                tocarMusica(currentIndex);
+            }
+        };
+
+        audio.ontimeupdate = () => {
+            const pct = (audio.currentTime / audio.duration) * 100;
+            document.getElementById('mini-progress-fill').style.width = (pct || 0) + "%";
+        };
+
+        function fecharPlayer() {
+            document.getElementById('home-screen').style.display = 'block';
+            document.getElementById('player-screen').style.display = 'none';
+            document.getElementById('mini-player').style.display = 'flex';
+        }
+
+        function abrirPlayerNovamente() {
+            document.getElementById('home-screen').style.display = 'none';
+            document.getElementById('player-screen').style.display = 'block';
+            document.getElementById('mini-player').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
